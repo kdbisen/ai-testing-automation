@@ -1,0 +1,52 @@
+{
+  "name": "ai-testing-automation",
+  "version": "1.0.0",
+  "description": "AI-enhanced automation testing examples and tools",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:ai": "node examples/ai-test-generator.js",
+    "test:self-healing": "node examples/self-healing-playwright.js",
+    "test:visual": "node examples/visual-testing.js",
+    "mcp:start": "node mcp-integration/mcp-server.js",
+    "setup": "playwright install"
+  },
+  "keywords": [
+    "automation",
+    "testing",
+    "ai",
+    "playwright",
+    "selenium",
+    "machine-learning",
+    "self-healing",
+    "visual-testing"
+  ],
+  "author": "Automation Tester",
+  "license": "MIT",
+  "dependencies": {
+    "@playwright/test": "^1.40.0",
+    "selenium-webdriver": "^4.15.0",
+    "openai": "^4.20.0",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.1",
+    "faker": "^6.6.6",
+    "sharp": "^0.32.6",
+    "puppeteer": "^21.5.0",
+    "cheerio": "^1.0.0-rc.12",
+    "lodash": "^4.17.21",
+    "moment": "^2.29.4",
+    "csv-parser": "^3.0.0",
+    "json2csv": "^6.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.8.0",
+    "typescript": "^5.2.0",
+    "eslint": "^8.50.0",
+    "prettier": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

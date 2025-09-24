@@ -1,0 +1,110 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: load-balancer-service
+  cloud:
+    config:
+      discovery:
+        enabled: true
+        service-id: config-server
+      fail-fast: true
+  datasource:
+    url: jdbc:postgresql://postgres:5432/iot_platform
+    username: iot_user
+    password: iot_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  redis:
+    host: redis
+    port: 6379
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://service-registry:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Load Balancer Configuration
+load-balancer:
+  algorithms:
+    default: ROUND_ROBIN
+    device-management: WEIGHTED_ROUND_ROBIN
+    data-processing: LEAST_CONNECTIONS
+    ai-integration: LEAST_RESPONSE_TIME
+  
+  health-check:
+    enabled: true
+    interval: 30s
+    timeout: 5s
+    path: /actuator/health
+  
+  server-pools:
+    device-management:
+      - server-id: device-1
+        host: device-management-service-1
+        port: 8080
+        weight: 100
+        max-connections: 1000
+      - server-id: device-2
+        host: device-management-service-2
+        port: 8080
+        weight: 100
+        max-connections: 1000
+      - server-id: device-3
+        host: device-management-service-3
+        port: 8080
+        weight: 100
+        max-connections: 1000
+    
+    data-processing:
+      - server-id: data-1
+        host: data-processing-service-1
+        port: 8080
+        weight: 100
+        max-connections: 2000
+      - server-id: data-2
+        host: data-processing-service-2
+        port: 8080
+        weight: 100
+        max-connections: 2000
+    
+    ai-integration:
+      - server-id: ai-1
+        host: ai-integration-service-1
+        port: 8080
+        weight: 100
+        max-connections: 500
+      - server-id: ai-2
+        host: ai-integration-service-2
+        port: 8080
+        weight: 100
+        max-connections: 500
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.iot.platform.loadbalancer: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG

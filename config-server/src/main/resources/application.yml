@@ -1,0 +1,90 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  profiles:
+    active: dev
+  cloud:
+    config:
+      server:
+        git:
+          # For demo purposes, using local file system
+          # In production, use actual Git repository
+          uri: file://${user.home}/iot-platform-config
+          default-label: main
+          clone-on-start: true
+          force-pull: true
+        # Enable native profile for local file system
+        native:
+          search-locations: classpath:/config
+      # Enable refresh endpoint
+      fail-fast: true
+
+# Eureka Client Configuration
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,refresh,bus-refresh
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+# Logging configuration
+logging:
+  level:
+    org.springframework.cloud.config: DEBUG
+    org.springframework.cloud.config.server: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+---
+# Development Profile
+spring:
+  config:
+    activate:
+      on-profile: dev
+  cloud:
+    config:
+      server:
+        git:
+          uri: file://${user.home}/iot-platform-config
+        native:
+          search-locations: classpath:/config,file:./config
+
+---
+# Production Profile
+spring:
+  config:
+    activate:
+      on-profile: prod
+  cloud:
+    config:
+      server:
+        git:
+          uri: https://github.com/your-org/iot-platform-config.git
+          username: ${GIT_USERNAME:}
+          password: ${GIT_PASSWORD:}
+          default-label: main
+          clone-on-start: true
+          force-pull: true
+
+logging:
+  level:
+    org.springframework.cloud.config: INFO
+    org.springframework.cloud.config.server: INFO
+  file:
+    name: /var/log/config-server.log

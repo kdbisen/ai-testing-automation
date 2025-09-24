@@ -1,0 +1,76 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "rules/*.yml"
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Service Registry
+  - job_name: 'service-registry'
+    static_configs:
+      - targets: ['service-registry:8761']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 30s
+
+  # Config Server
+  - job_name: 'config-server'
+    static_configs:
+      - targets: ['config-server:8888']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 30s
+
+  # API Gateway
+  - job_name: 'api-gateway'
+    static_configs:
+      - targets: ['api-gateway:8080']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 30s
+
+  # Device Management Service
+  - job_name: 'device-management-service'
+    static_configs:
+      - targets: ['device-management-service:8081']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 30s
+
+  # Data Processing Service
+  - job_name: 'data-processing-service'
+    static_configs:
+      - targets: ['data-processing-service:8082']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 30s
+
+  # User Auth Service
+  - job_name: 'user-auth-service'
+    static_configs:
+      - targets: ['user-auth-service:8083']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 30s
+
+  # Notification Service
+  - job_name: 'notification-service'
+    static_configs:
+      - targets: ['notification-service:8084']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 30s
+
+  # PostgreSQL
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:5432']
+
+  # Redis
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+
+  # Kafka
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka:9092']

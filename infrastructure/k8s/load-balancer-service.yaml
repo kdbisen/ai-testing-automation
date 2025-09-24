@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-balancer-service
+  namespace: iot-platform
+  labels:
+    app: load-balancer-service
+    version: v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: load-balancer-service
+  template:
+    metadata:
+      labels:
+        app: load-balancer-service
+        version: v1
+    spec:
+      containers:
+      - name: load-balancer-service
+        image: load-balancer-service:latest
+        ports:
+        - containerPort: 8085
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: "k8s"
+        - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+          value: "http://service-registry:8761/eureka/"
+        - name: SPRING_DATASOURCE_URL
+          value: "jdbc:postgresql://postgres:5432/iot_platform"
+        - name: SPRING_REDIS_HOST
+          value: "redis"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8085
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8085
+          initialDelaySeconds: 30
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: load-balancer-service
+  namespace: iot-platform
+  labels:
+    app: load-balancer-service
+spec:
+  selector:
+    app: load-balancer-service
+  ports:
+  - port: 8085
+    targetPort: 8085
+    protocol: TCP
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: load-balancer-ingress
+  namespace: iot-platform
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  rules:
+  - host: loadbalancer.iot-platform.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: load-balancer-service
+            port:
+              number: 8085

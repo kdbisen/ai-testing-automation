@@ -1,0 +1,203 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: api-router-service
+  cloud:
+    config:
+      discovery:
+        enabled: true
+        service-id: config-server
+      fail-fast: true
+    gateway:
+      httpclient:
+        connect-timeout: 1000
+        response-timeout: 5000
+      routes:
+        - id: intelligent-routing
+          uri: lb://api-gateway-advanced
+          predicates:
+            - Path=/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: intelligent-routing-cb
+                fallbackUri: forward:/fallback/intelligent-routing
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 200
+                redis-rate-limiter.burstCapacity: 400
+                key-resolver: "#{@intelligentKeyResolver}"
+            - name: AddRequestHeader
+              args:
+                name: X-Router
+                value: intelligent-router
+            - name: AddResponseHeader
+              args:
+                name: X-Route-Time
+                value: "${T(java.lang.System).currentTimeMillis()}"
+      
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+  
+  datasource:
+    url: jdbc:postgresql://postgres:5432/iot_platform
+    username: iot_user
+    password: iot_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  redis:
+    host: redis
+    port: 6379
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://service-registry:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Intelligent Router Configuration
+intelligent-router:
+  enabled: true
+  
+  routing-rules:
+    - name: "device-management-path"
+      type: PATH_BASED
+      priority: HIGH
+      conditions:
+        path: "/api/devices/**"
+      actions:
+        target-service: "device-management-service"
+        algorithm: "WEIGHTED_ROUND_ROBIN"
+      status: ACTIVE
+    
+    - name: "data-processing-path"
+      type: PATH_BASED
+      priority: HIGH
+      conditions:
+        path: "/api/data/**"
+      actions:
+        target-service: "data-processing-service"
+        algorithm: "LEAST_CONNECTIONS"
+      status: ACTIVE
+    
+    - name: "ai-integration-path"
+      type: PATH_BASED
+      priority: HIGH
+      conditions:
+        path: "/api/ai/**"
+      actions:
+        target-service: "ai-integration-service"
+        algorithm: "LEAST_RESPONSE_TIME"
+      status: ACTIVE
+    
+    - name: "geographic-routing"
+      type: GEOGRAPHIC
+      priority: MEDIUM
+      conditions:
+        region: "us-east"
+      actions:
+        target-service: "device-management-service-us-east"
+        algorithm: "ROUND_ROBIN"
+      status: ACTIVE
+    
+    - name: "performance-based-routing"
+      type: PERFORMANCE_BASED
+      priority: MEDIUM
+      conditions:
+        response-time-threshold: 1000
+      actions:
+        target-service: "device-management-service-fast"
+        algorithm: "LEAST_RESPONSE_TIME"
+      status: ACTIVE
+  
+  traffic-analysis:
+    enabled: true
+    analysis-interval: 60s
+    metrics-retention: 24h
+    anomaly-detection: true
+    performance-thresholds:
+      response-time: 1000ms
+      error-rate: 5%
+      throughput: 1000rps
+  
+  machine-learning:
+    enabled: true
+    model-update-interval: 1h
+    prediction-window: 5m
+    features:
+      - response-time
+      - error-rate
+      - throughput
+      - server-load
+      - geographic-location
+      - time-of-day
+      - day-of-week
+  
+  a-b-testing:
+    enabled: true
+    traffic-split: 10%
+    test-duration: 24h
+    success-metrics:
+      - response-time
+      - error-rate
+      - user-satisfaction
+
+# Circuit Breaker Configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      intelligent-routing-cb:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+        recordExceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - org.springframework.web.client.HttpServerErrorException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+
+logging:
+  level:
+    com.iot.platform.router: DEBUG
+    org.springframework.cloud.gateway: DEBUG

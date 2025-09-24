@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
+
+<suite name="AI Testing Automation Suite" verbose="1" parallel="tests" thread-count="3">
+    
+    <!-- Performance Testing Suite -->
+    <test name="AI Performance Testing" preserve-order="true">
+        <classes>
+            <class name="com.aitesting.performance.AIPerformanceTesting">
+                <methods>
+                    <include name="testAIGeneratedLoadPatterns"/>
+                    <include name="testIntelligentBottleneckDetection"/>
+                    <include name="testSmartDataGeneration"/>
+                    <include name="testPredictivePerformanceAnalysis"/>
+                    <include name="testSelfOptimizingScenarios"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+    
+    <!-- Security Testing Suite -->
+    <test name="AI Security Testing" preserve-order="true">
+        <classes>
+            <class name="com.aitesting.security.AISecurityTesting">
+                <methods>
+                    <include name="testAIVulnerabilityScanning"/>
+                    <include name="testAutomatedPenetrationTesting"/>
+                    <include name="testSmartSecurityTestGeneration"/>
+                    <include name="testBehavioralSecurityAnalysis"/>
+                    <include name="testAutomatedSecurityCodeReview"/>
+                    <include name="testAIThreatModeling"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+    
+    <!-- API Testing Suite -->
+    <test name="AI API Testing" preserve-order="true">
+        <classes>
+            <class name="com.aitesting.api.AIAPITesting">
+                <methods>
+                    <include name="testAIGeneratedAPITests"/>
+                    <include name="testSmartContractValidation"/>
+                    <include name="testAutomatedAPIPerformanceTesting"/>
+                    <include name="testAIPoweredAPISecurityTesting"/>
+                    <include name="testIntelligentAPITestDataGeneration"/>
+                    <include name="testAutomatedAPIDocumentationValidation"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+    
+    <!-- Self-Healing Testing Suite -->
+    <test name="Self-Healing Tests" preserve-order="true">
+        <classes>
+            <class name="com.aitesting.selfhealing.SelfHealingTests">
+                <methods>
+                    <include name="testSelfHealingElementLocation"/>
+                    <include name="testIntelligentSelectorOptimization"/>
+                    <include name="testAdaptiveTestDataManagement"/>
+                    <include name="testPredictiveFailurePrevention"/>
+                    <include name="testSelfHealingFlowAdaptation"/>
+                    <include name="testIntelligentRetryMechanism"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+    
+    <!-- Smoke Testing Suite -->
+    <test name="AI Smoke Tests" preserve-order="true">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.aitesting.performance.AIPerformanceTesting">
+                <methods>
+                    <include name="testAIGeneratedLoadPatterns"/>
+                </methods>
+            </class>
+            <class name="com.aitesting.security.AISecurityTesting">
+                <methods>
+                    <include name="testAIVulnerabilityScanning"/>
+                </methods>
+            </class>
+            <class name="com.aitesting.api.AIAPITesting">
+                <methods>
+                    <include name="testAIGeneratedAPITests"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+    
+    <!-- Regression Testing Suite -->
+    <test name="AI Regression Tests" preserve-order="true">
+        <groups>
+            <run>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.aitesting.performance.AIPerformanceTesting"/>
+            <class name="com.aitesting.security.AISecurityTesting"/>
+            <class name="com.aitesting.api.AIAPITesting"/>
+            <class name="com.aitesting.selfhealing.SelfHealingTests"/>
+        </classes>
+    </test>
+    
+</suite>

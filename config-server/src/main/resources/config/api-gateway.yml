@@ -1,0 +1,116 @@
+# API Gateway Configuration
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        # Device Management Service Routes
+        - id: device-management-service
+          uri: lb://device-management-service
+          predicates:
+            - Path=/api/devices/**
+          filters:
+            - StripPrefix=2
+            - name: CircuitBreaker
+              args:
+                name: device-management-circuit-breaker
+                fallbackUri: forward:/fallback/device-management
+        
+        # Data Processing Service Routes
+        - id: data-processing-service
+          uri: lb://data-processing-service
+          predicates:
+            - Path=/api/data/**
+          filters:
+            - StripPrefix=2
+            - name: CircuitBreaker
+              args:
+                name: data-processing-circuit-breaker
+                fallbackUri: forward:/fallback/data-processing
+        
+        # User Authentication Service Routes
+        - id: user-auth-service
+          uri: lb://user-auth-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=2
+        
+        # Notification Service Routes
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - StripPrefix=2
+            - name: CircuitBreaker
+              args:
+                name: notification-circuit-breaker
+                fallbackUri: forward:/fallback/notifications
+      
+      # Global CORS configuration
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+
+# Circuit Breaker Configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      device-management-circuit-breaker:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+      data-processing-circuit-breaker:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+      notification-circuit-breaker:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+
+# Rate Limiting
+spring:
+  cloud:
+    gateway:
+      filter:
+        request-rate-limiter:
+          redis-rate-limiter:
+            replenish-rate: 10
+            burst-capacity: 20
+            requested-tokens: 1
+
+# Logging
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.reactive: DEBUG

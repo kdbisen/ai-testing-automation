@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workflow-engine-service
+  namespace: iot-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: workflow-engine-service
+  template:
+    metadata:
+      labels:
+        app: workflow-engine-service
+    spec:
+      containers:
+      - name: workflow-engine-service
+        image: workflow-engine-service:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: "k8s"
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8080
+          initialDelaySeconds: 90
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: workflow-engine-service
+  namespace: iot-platform
+spec:
+  selector:
+    app: workflow-engine-service
+  ports:
+  - port: 8080
+    targetPort: 8080
+  type: ClusterIP

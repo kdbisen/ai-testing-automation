@@ -1,0 +1,200 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: api-gateway-advanced
+  cloud:
+    config:
+      discovery:
+        enabled: true
+        service-id: config-server
+      fail-fast: true
+    gateway:
+      httpclient:
+        connect-timeout: 1000
+        response-timeout: 5000
+      routes:
+        - id: device-management
+          uri: lb://device-management-service
+          predicates:
+            - Path=/api/devices/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: device-management-cb
+                fallbackUri: forward:/fallback/device-management
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+                key-resolver: "#{@userKeyResolver}"
+        
+        - id: data-processing
+          uri: lb://data-processing-service
+          predicates:
+            - Path=/api/data/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: data-processing-cb
+                fallbackUri: forward:/fallback/data-processing
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 200
+                redis-rate-limiter.burstCapacity: 400
+                key-resolver: "#{@userKeyResolver}"
+        
+        - id: ai-integration
+          uri: lb://ai-integration-service
+          predicates:
+            - Path=/api/ai/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: ai-integration-cb
+                fallbackUri: forward:/fallback/ai-integration
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                key-resolver: "#{@userKeyResolver}"
+        
+        - id: load-balancer
+          uri: lb://load-balancer-service
+          predicates:
+            - Path=/api/loadbalancer/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: load-balancer-cb
+                fallbackUri: forward:/fallback/load-balancer
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+                key-resolver: "#{@userKeyResolver}"
+        
+        - id: websocket-device
+          uri: lb:ws://device-management-service
+          predicates:
+            - Path=/ws/devices/**
+          filters:
+            - StripPrefix=1
+        
+        - id: websocket-data
+          uri: lb:ws://data-processing-service
+          predicates:
+            - Path=/ws/data/**
+          filters:
+            - StripPrefix=1
+      
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+  
+  redis:
+    host: redis
+    port: 6379
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://service-registry:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Circuit Breaker Configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      device-management-cb:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+        recordExceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - org.springframework.web.client.HttpServerErrorException
+      
+      data-processing-cb:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+      
+      ai-integration-cb:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+      
+      load-balancer-cb:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+
+# Rate Limiting Configuration
+gateway:
+  rate-limit:
+    enabled: true
+    default-rate-limit:
+      replenish-rate: 100
+      burst-capacity: 200
+    user-rate-limit:
+      replenish-rate: 50
+      burst-capacity: 100
+    admin-rate-limit:
+      replenish-rate: 200
+      burst-capacity: 400
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+
+logging:
+  level:
+    com.iot.platform.gateway: DEBUG
+    org.springframework.cloud.gateway: DEBUG
